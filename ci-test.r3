@@ -258,6 +258,14 @@ group "Encoding"
 --test-- "integer"      [is? to-json -9223372036854775808 "-9223372036854775808"]
 --test-- "decimal"      [is? to-json 1.0 "1.0"]
 --test-- "percent"      [is? to-json 50% "0.5"]
+;; Decimals in the shortest form which reads back the same value.
+--test-- "large decimal" [is? to-json 1e20 "100000000000000000000.0"]
+--test-- "huge decimal"  [is? to-json 1.5e300 "1.5e300"]
+--test-- "small decimal" [is? to-json 1e-7 "1e-7"]
+--test-- "negative zero decimal" [is? to-json -0.0 "-0.0"]
+--test-- "a decimal reads back the same" [d: 0.1 + 0.2  is? load-json to-json d d]
+--rejects-- "infinity" [to-json load "1.#INF"]
+--rejects-- "NaN"      [to-json load "1.#NaN"]
 --test-- "char"         [is? to-json #"é" {"é"}]
 --test-- "binary"       [is? to-json #{000102FF} {"AAEC/w=="}]
 --test-- "binary at an index" [is? to-json next #{000102} {"AQI="}]
@@ -345,7 +353,7 @@ either none? ref [
 		--test-- ajoin ["load-json " json] compose [is? mold/all load-json (json) mold/all ref/load-json (json)]
 	]
 	foreach value reduce [
-		none true 0 -2 1.5 1e20 0.1 50% #"a" "a^"b" "tab^-nl^/" "é😀" #{0102FF}
+		none true 0 -2 1.5 0.1 50% #"a" "a^"b" "tab^-nl^/" "é😀" #{0102FF}
 		[1 [2 [3]]] #[a: 1 b: "x"] %file.txt http://x.y <b> 'word 1-Jan-2000 1.2.3 1x2 $1
 		make object! [a: 1 b: [2 3] c: #[d: none]]
 	][

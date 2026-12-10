@@ -3,29 +3,38 @@
 A native JSON codec for [Rebol3](https://github.com/Oldes/Rebol3). Decoding uses
 [yyjson](https://github.com/ibireme/yyjson); encoding writes straight into the
 resulting Rebol string. On import it registers itself as `system/codecs/json`,
-replacing the codec from `codec-json.reb`, so `load %file.json`,
-`decode 'json` and `encode 'json` use it without any other change.
+replacing the codec from `codec-json.reb`.
 
 The module exports `load-json` and `to-json`, the same names `codec-json.reb`
 exports. Both modules are delayed, so the one imported first provides them.
 
 ## Usage
 
+Once the module is imported, `load` and `save` use it for `.json` files
+directly:
+
 ```rebol
-json: import 'yyjson
+import 'yyjson
 
-data: json/load-json {{"name":"Rebol","tags":["a","b"],"n":null}}
-;== #[name: "Rebol" tags: ["a" "b"] n: #(none)]
+data: load %data.json
+save %data.json data
+```
 
-json/to-json data
-;== {{"name":"Rebol","tags":["a","b"],"n":null}}
+The codec is reachable also by name, and the exported functions convert
+JSON text in memory:
 
-json/to-json/pretty [1 #[a: 2]] "  "
-json/to-json/ascii "é"     ;== {"\u00E9"}
-
-;; or through the codec
+```rebol
 decode 'json read %data.json
 encode 'json data
+
+data: load-json {{"name":"Rebol","tags":["a","b"],"n":null}}
+;== #[name: "Rebol" tags: ["a" "b"] n: #(none)]
+
+to-json data
+;== {{"name":"Rebol","tags":["a","b"],"n":null}}
+
+to-json/pretty [1 #[a: 2]] "  "
+to-json/ascii "é"     ;== {"\u00E9"}
 ```
 
 `load-json` also accepts a `binary!`, so `read` without `/string` needs no
@@ -35,9 +44,14 @@ conversion.
 
 The values produced are the same - JSON objects become `map!`s (keys which
 are valid words become words, other keys strings), arrays blocks, numbers
-integers or decimals, `null` is `none` - and `to-json` produces the same text,
-including `/pretty` with any indentation string and `/ascii`. The differences:
+integers or decimals, `null` is `none` - and `to-json` writes the same text,
+including `/pretty` with any indentation string and `/ascii`, except for
+decimals. The differences:
 
+* Decimals are written in the shortest form which reads back the same value,
+  by yyjson's number writer: `1e20` is `100000000000000000000.0` (the old
+  encoder wrote `1.0e20`). Infinity and NaN are refused, as JSON has no
+  way to write them (the old encoder wrote `1.#INF`, which is not JSON).
 * Invalid JSON raises `access/codec-failed` (like a number out of range
   already did), with the position: `codec json failed: "Invalid JSON string
   (unexpected end of data) at byte 3. Near: <end of input>"`. The old decoder

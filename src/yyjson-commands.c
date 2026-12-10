@@ -5,11 +5,10 @@
 // LOAD-JSON and TO-JSON.
 //
 // Decoding parses the whole text with yyjson first and then builds the Rebol
-// values from yyjson's immutable document in one pass. Encoding does not use
-// yyjson at all: its writer has fixed indentations (2 or 4 spaces) and its
-// own number formatting, while TO-JSON must produce what codec-json.reb
-// produces - any indent string, decimals formed by Rebol - so the output is
-// written straight into the Rebol string being returned.
+// values from yyjson's immutable document in one pass. Encoding writes
+// straight into the Rebol string being returned; going through yyjson's
+// mutable document and writer would copy every value twice more. Only its
+// number writer is used, which is several times faster than snprintf.
 //
 // GC: neither command evaluates Rebol code, so the collector cannot run
 // while they build their series (see "When the GC can run" in the extension
@@ -20,6 +19,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
 #include <string.h>
 
 #include "yyjson-config.h"
@@ -52,6 +52,7 @@ typedef struct {
 static const char *ERR_ENC_DEPTH  = "JSON nesting too deep (or a value holding itself)";
 static const char *ERR_ENC_TYPE   = "Value of this type cannot be converted to JSON";
 static const char *ERR_ENC_FORM   = "Value could not be formed";
+static const char *ERR_ENC_NUMBER = "Infinity and NaN cannot be converted to JSON";
 static const char *ERR_DEC_DEPTH  = "JSON nesting too deep";
 
 
@@ -477,11 +478,33 @@ static void Out_U_Escape(JSON_ENC *enc, u32 code)
 	Out_Bytes(enc, buf, 6);
 }
 
+// What Out_String does with a byte: 0 copies it, ESC_SPECIAL escapes it,
+// ESC_UTF8 copies it but marks the result as holding non-ASCII, ESC_UNI
+// escapes the whole character as \uXXXX (with /ascii).
+#define ESC_SPECIAL 1
+#define ESC_UTF8    2
+#define ESC_UNI     3
+static REBYTE Esc_First[256];  // UTF-8 output, no non-ASCII seen yet
+static REBYTE Esc_Utf8[256];   // UTF-8 output, already marked
+static REBYTE Esc_Ascii[256];  // /ascii
+
+static void Init_Escapes(void)
+{
+	int c;
+	for (c = 0; c < 256; c++) {
+		REBYTE e = (c < 0x20 || c == '"' || c == '\\') ? ESC_SPECIAL : 0;
+		Esc_First[c] = c >= 0x80 ? ESC_UTF8 : e;
+		Esc_Utf8[c]  = c >= 0x80 ? 0 : e;
+		Esc_Ascii[c] = c >= 0x80 ? ESC_UNI : e;
+	}
+}
+
 // A quoted JSON string from valid UTF-8. Escapes the quote, the backslash
 // and control characters (the short forms where JSON has them), and with
 // /ascii everything above 127 - as UTF-16 surrogate pairs outside the BMP.
 static void Out_String(JSON_ENC *enc, const REBYTE *bp, REBLEN len)
 {
+	const REBYTE *tab = enc->ascii ? Esc_Ascii : (enc->utf8 ? Esc_Utf8 : Esc_First);
 	REBLEN run = 0;  // start of the bytes not written yet
 	REBLEN i   = 0;
 	REBYTE c;
@@ -489,10 +512,20 @@ static void Out_String(JSON_ENC *enc, const REBYTE *bp, REBLEN len)
 	u32    code;
 
 	Out_Char(enc, '"');
-	while (i < len) {
+	for (;;) {
+		while (i < len && !tab[bp[i]]) i++;
+		if (i >= len) break;
 		c = bp[i];
-		if (c >= 0x80) {
-			if (!enc->ascii) { enc->utf8 = TRUE; i++; continue; }
+
+		switch (tab[c]) {
+		case ESC_UTF8:
+			// Marked once, then non-ASCII is copied like anything else.
+			enc->utf8 = TRUE;
+			tab = Esc_Utf8;
+			i++;
+			continue;
+
+		case ESC_UNI:
 			Out_Bytes(enc, bp + run, i - run);
 			// `n` goes in as the bytes available and comes back as the
 			// bytes left after the character.
@@ -512,7 +545,6 @@ static void Out_String(JSON_ENC *enc, const REBYTE *bp, REBLEN len)
 			run = i;
 			continue;
 		}
-		if (c >= 0x20 && c != '"' && c != '\\') { i++; continue; }
 
 		Out_Bytes(enc, bp + run, i - run);
 		switch (c) {
@@ -691,10 +723,18 @@ static REBOOL Encode_Object(JSON_ENC *enc, REBSER *obj, int depth)
 	return ok;
 }
 
+// An integer or a decimal (shortest form which reads back the same value).
+static void Out_Number(JSON_ENC *enc, yyjson_val *num)
+{
+	char  buf[40];  // the size yyjson_write_number asks for
+	char *end = yyjson_write_number(num, buf);
+	if (end) Out_Bytes(enc, buf, (REBLEN)(end - buf));
+}
+
 static REBOOL Encode_Value(JSON_ENC *enc, RXIARG val, int type, int depth)
 {
-	char   buf[32];
-	REBYTE utf[8];
+	REBYTE     utf[8];
+	yyjson_val num;
 
 	if (depth > JSON_MAX_DEPTH) {
 		enc->err = ERR_ENC_DEPTH;
@@ -711,16 +751,21 @@ static REBOOL Encode_Value(JSON_ENC *enc, RXIARG val, int type, int depth)
 		return TRUE;
 
 	case RXT_INTEGER:
-		Out_Bytes(enc, buf, (REBLEN)snprintf(buf, sizeof(buf), "%lld", (long long)val.int64));
+		CLEARS(&num);
+		yyjson_set_sint(&num, val.int64);
+		Out_Number(enc, &num);
 		return TRUE;
 
 	case RXT_PERCENT:  // as `to decimal!`, which is the stored value
 	case RXT_DECIMAL:
-		// Formed by Rebol, so the digits match codec-json.reb exactly.
-		if (RL_FORM_VALUE(enc->out, val, RXT_DECIMAL, 0, RXF_APPEND) < 0) {
-			enc->err = ERR_ENC_FORM;
+		// yyjson would write Infinity and NaN, which are not JSON.
+		if (!isfinite(val.dec64)) {
+			enc->err = ERR_ENC_NUMBER;
 			return FALSE;
 		}
+		CLEARS(&num);
+		yyjson_set_real(&num, val.dec64);
+		Out_Number(enc, &num);
 		return TRUE;
 
 	case RXT_CHAR:
@@ -799,4 +844,5 @@ COMMAND cmd_yyjson_to_json(RXIFRM *frm, void *ctx)
 void Yyjson_Init_Commands(void)
 {
 	Init_Word_Bad();
+	Init_Escapes();
 }

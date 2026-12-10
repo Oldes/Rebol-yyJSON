@@ -1,0 +1,112 @@
+name: 'Rebol-yyJSON CI'
+on:
+  # Triggers the workflow on push or pull request events but only for the main branch
+  push:
+    branches: [ main ]
+    paths:
+      - src/**
+      - ci-test.r3
+      - Rebol-yyJSON.nest
+
+  pull_request:
+    branches: [ main ]
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  windows:
+    strategy:
+      fail-fast: true
+    runs-on: windows-2022
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v5
+
+    - name: Install Siskin Builder
+      uses: oldes/install-siskin@v0.23.6
+
+    - name: Build 64bit Rebol yyJSON extension
+      run: ./siskin Rebol-yyJSON.nest -o ${{ env.REBOL_MODULES_DIR }}/yyjson-windows-x64.rebx --msvc yyjson-x64
+
+    - name: Test extension
+      run:  ./siskin --script ci-test.r3
+
+    - uses: actions/upload-artifact@v6
+      with:
+        name: Rebol-yyJSON-Windows-${{github.run_id}}
+        path: ${{ env.REBOL_MODULES_DIR }}/*.rebx
+
+  linux:
+    strategy:
+      fail-fast: true
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v5
+
+    - name: Install Siskin Builder
+      uses: oldes/install-siskin@v0.23.6
+
+    - name: Build 64bit Rebol yyJSON extension
+      run: ./siskin Rebol-yyJSON.nest --gzip -o ${{ env.REBOL_MODULES_DIR }}/yyjson-linux-x64.rebx yyjson-x64
+
+    - name: Test extension
+      run:  ./siskin --script ci-test.r3
+
+    - uses: actions/upload-artifact@v6
+      with:
+        name: Rebol-yyJSON-Linux-${{github.run_id}}
+        path: ${{ env.REBOL_MODULES_DIR }}/*.rebx.gz
+
+  macos-x64:
+    runs-on: macos-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v5
+
+    - name: Install Siskin Builder (arm)
+      uses: oldes/install-siskin@v0.23.6
+      with:
+        arch: aarch64
+
+    - name: Install Siskin Builder (x64)
+      uses: oldes/install-siskin@v0.23.6
+      with:
+        arch: x86_64
+        name: siskin-x64
+
+    - name: Build 64bit Rebol yyJSON extension
+      run: ./siskin Rebol-yyJSON.nest --gzip -o ${{ env.REBOL_MODULES_DIR }}/yyjson-macos-abi1-x64.rebx yyjson-x64
+
+    - name: Test extension
+      run:  ./siskin-x64 --script ci-test.r3
+
+    - uses: actions/upload-artifact@v6
+      with:
+        name: Rebol-yyJSON-macos-intel-${{github.run_id}}
+        path: ${{ env.REBOL_MODULES_DIR }}/*.rebx.gz
+
+  macos-arm:
+    runs-on: macos-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v5
+
+    - name: Install Siskin Builder
+      uses: oldes/install-siskin@v0.23.6
+      with:
+        arch: aarch64
+
+    - name: Build 64bit Rebol yyJSON extension
+      run: ./siskin Rebol-yyJSON.nest --gzip -o ${{ env.REBOL_MODULES_DIR }}/yyjson-macos-abi1-arm64.rebx yyjson-arm64
+
+    - name: Test extension
+      run:  ./siskin --script ci-test.r3
+
+    - uses: actions/upload-artifact@v6
+      with:
+        name: Rebol-yyJSON-macos-arm-${{github.run_id}}
+        path: ${{ env.REBOL_MODULES_DIR }}/*.rebx.gz
