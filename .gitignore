@@ -1,0 +1,15 @@
+/*
+!/.gitignore
+!/.github
+!/.editorconfig
+!*.nest
+!/src
+!/assets
+!/README.md
+!/LICENSE
+!/ci-test.r3
+!/test.r3
+!*.reb
+!*.r3
+!/test
+/src/gen-*
