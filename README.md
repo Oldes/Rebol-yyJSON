@@ -70,11 +70,9 @@ decimals. The differences:
 
 ## Building
 
-yyjson is a git submodule:
-
 ```
-git clone --recursive https://github.com/Oldes/Rebol-yyJSON
-siskin Rebol-yyJSON.nest yyjson-x64
+git clone https://github.com/Oldes/Rebol-yyJSON
+siskin Rebol-yyJSON.nest -o /path/to/modules/yyjson.rebx yyjson-x64
 r3 ci-test.r3
 ```
 
