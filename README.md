@@ -1,3 +1,7 @@
+[![rebol-yyjson](https://github.com/user-attachments/assets/e50e209a-3459-472b-b2d1-8b7fa173a06c)](https://github.com/Oldes/Rebol-yyJSON)
+[![Gitter](https://badges.gitter.im/rebol3/community.svg)](https://app.gitter.im/#/room/#Rebol3:gitter.im)
+[![Zulip](https://img.shields.io/badge/zulip-join_chat-brightgreen.svg)](https://rebol.zulipchat.com/)
+
 # Rebol/yyJSON
 
 A native JSON codec for [Rebol3](https://github.com/Oldes/Rebol3). Decoding uses
