@@ -27,6 +27,15 @@ jobs:
     - name: Install Siskin Builder
       uses: oldes/install-siskin@v0.23.6
 
+    - name: Set Siskin locations
+      shell: bash
+      run: |
+        tee -a "$GITHUB_ENV" <<EOF
+        SISKIN_TEMP=$RUNNER_TEMP/siskin
+        SISKIN_INSTALL=$GITHUB_WORKSPACE/deps
+        REBOL_MODULES_DIR=$GITHUB_WORKSPACE/build
+        EOF
+
     - name: Build 64bit Rebol yyJSON extension
       run: ./siskin Rebol-yyJSON.nest -o ${{ env.REBOL_MODULES_DIR }}/yyjson-windows-x64.rebx --msvc yyjson-x64
 
@@ -49,6 +58,15 @@ jobs:
 
     - name: Install Siskin Builder
       uses: oldes/install-siskin@v0.23.6
+
+    - name: Set Siskin locations
+      shell: bash
+      run: |
+        tee -a "$GITHUB_ENV" <<EOF
+        SISKIN_TEMP=$RUNNER_TEMP/siskin
+        SISKIN_INSTALL=$GITHUB_WORKSPACE/deps
+        REBOL_MODULES_DIR=$GITHUB_WORKSPACE/build
+        EOF
 
     - name: Build 64bit Rebol yyJSON extension
       run: ./siskin Rebol-yyJSON.nest --gzip -o ${{ env.REBOL_MODULES_DIR }}/yyjson-linux-x64.rebx yyjson-x64
@@ -78,6 +96,15 @@ jobs:
         arch: x86_64
         name: siskin-x64
 
+    - name: Set Siskin locations
+      shell: bash
+      run: |
+        tee -a "$GITHUB_ENV" <<EOF
+        SISKIN_TEMP=$RUNNER_TEMP/siskin
+        SISKIN_INSTALL=$GITHUB_WORKSPACE/deps
+        REBOL_MODULES_DIR=$GITHUB_WORKSPACE/build
+        EOF
+
     - name: Build 64bit Rebol yyJSON extension
       run: ./siskin Rebol-yyJSON.nest --gzip -o ${{ env.REBOL_MODULES_DIR }}/yyjson-macos-abi1-x64.rebx yyjson-x64
 
@@ -99,6 +126,15 @@ jobs:
       uses: oldes/install-siskin@v0.23.6
       with:
         arch: aarch64
+
+    - name: Set Siskin locations
+      shell: bash
+      run: |
+        tee -a "$GITHUB_ENV" <<EOF
+        SISKIN_TEMP=$RUNNER_TEMP/siskin
+        SISKIN_INSTALL=$GITHUB_WORKSPACE/deps
+        REBOL_MODULES_DIR=$GITHUB_WORKSPACE/build
+        EOF
 
     - name: Build 64bit Rebol yyJSON extension
       run: ./siskin Rebol-yyJSON.nest --gzip -o ${{ env.REBOL_MODULES_DIR }}/yyjson-macos-abi1-arm64.rebx yyjson-arm64
