@@ -106,7 +106,7 @@ jobs:
         EOF
 
     - name: Build 64bit Rebol yyJSON extension
-      run: ./siskin Rebol-yyJSON.nest --gzip -o ${{ env.REBOL_MODULES_DIR }}/yyjson-macos-abi1-x64.rebx yyjson-x64
+      run: ./siskin Rebol-yyJSON.nest --gzip -o ${{ env.REBOL_MODULES_DIR }}/yyjson-macos-x64.rebx yyjson-x64
 
     - name: Test extension
       run:  ./siskin-x64 --script ci-test.r3
@@ -137,7 +137,7 @@ jobs:
         EOF
 
     - name: Build 64bit Rebol yyJSON extension
-      run: ./siskin Rebol-yyJSON.nest --gzip -o ${{ env.REBOL_MODULES_DIR }}/yyjson-macos-abi1-arm64.rebx yyjson-arm64
+      run: ./siskin Rebol-yyJSON.nest --gzip -o ${{ env.REBOL_MODULES_DIR }}/yyjson-macos-arm64.rebx yyjson-arm64
 
     - name: Test extension
       run:  ./siskin --script ci-test.r3
