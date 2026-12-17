@@ -52,13 +52,13 @@ jobs:
         EOF
 
     - name: "[BUILD] Rebol/yyJSON extension x64"
-      run: ./siskin Rebol-yyJSON.nest -o build/webp-windows-x64.rebx --msvc webp-x64.rebx
+      run: ./siskin Rebol-yyJSON.nest -o build/yyjson-windows-x64.rebx --msvc yyjson-x64.rebx
 
     - name: "[BUILD] Rebol/yyJSON extension x86"
-      run: ./siskin Rebol-yyJSON.nest -o build/webp-windows-x86.rebx --msvc webp-x86.rebx
+      run: ./siskin Rebol-yyJSON.nest -o build/yyjson-windows-x86.rebx --msvc yyjson-x86.rebx
 
     - name: "[BUILD] Rebol/yyJSON extension arm64"
-      run: ./siskin Rebol-yyJSON.nest -o build/webp-windows-arm64.rebx --msvc webp-arm64.rebx
+      run: ./siskin Rebol-yyJSON.nest -o build/yyjson-windows-arm64.rebx --msvc yyjson-arm64.rebx
 
     - name: "[TEST] ci-test.r3 (x64)"
       run: ./siskin --script ci-test.r3
@@ -93,10 +93,10 @@ jobs:
       run: sudo apt-get update && sudo apt-get install -y gcc-multilib g++-multilib
 
     - name: "[BUILD] Rebol/yyJSON extension x64"
-      run: ./siskin Rebol-yyJSON.nest -o build/webp-linux-x64.rebx --gzip webp-x64.rebx
+      run: ./siskin Rebol-yyJSON.nest -o build/yyjson-linux-x64.rebx --gzip yyjson-x64.rebx
 
     - name: "[BUILD] Rebol/yyJSON extension x86"
-      run: ./siskin Rebol-yyJSON.nest -o build/webp-linux-x86.rebx --gzip webp-x86.rebx
+      run: ./siskin Rebol-yyJSON.nest -o build/yyjson-linux-x86.rebx --gzip yyjson-x86.rebx
 
     - name: "[TEST] ci-test.r3 (x64)"
       run: ./siskin --script ci-test.r3
@@ -134,10 +134,10 @@ jobs:
         EOF
 
     - name: "[BUILD] Rebol/yyJSON extension x64"
-      run: ./siskin Rebol-yyJSON.nest -o build/webp-macos-x64.rebx --gzip webp-x64.rebx
+      run: ./siskin Rebol-yyJSON.nest -o build/yyjson-macos-x64.rebx --gzip yyjson-x64.rebx
 
     - name: "[BUILD] Rebol/yyJSON extension arm64"
-      run: ./siskin Rebol-yyJSON.nest -o build/webp-macos-arm64.rebx --gzip webp-arm64.rebx
+      run: ./siskin Rebol-yyJSON.nest -o build/yyjson-macos-arm64.rebx --gzip yyjson-arm64.rebx
 
     - name: "[TEST] ci-test.r3 (x64)"
       run: ./siskin-x64 --script ci-test.r3

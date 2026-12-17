@@ -14,7 +14,7 @@ jobs: [
 ]
 steps: [
 	install "32bit gcc" [gcc-multilib g++-multilib] only linux
-	build  "Rebol/yyJSON extension @ARCH@" %webp-@ARCH@.rebx %webp-@OS@-@ARCH@.rebx
+	build  "Rebol/yyJSON extension @ARCH@" %yyjson-@ARCH@.rebx %yyjson-@OS@-@ARCH@.rebx
 	test   %ci-test.r3 skip [windows-arm64 linux-x86]
 	upload %*.rebx*
 ]
