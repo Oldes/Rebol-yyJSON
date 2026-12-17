@@ -5,7 +5,7 @@ Rebol [
 name: "Rebol-yyJSON CI"
 nest: %Rebol-yyJSON.nest
 on: [
-	push pull_request [branches: [master]]
+	push pull_request [branches: [main]]
 ]
 jobs: [
 	windows [runs-on: windows-2022 arch: [x64 x86 arm64]]

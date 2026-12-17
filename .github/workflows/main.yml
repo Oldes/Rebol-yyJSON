@@ -6,7 +6,7 @@ name: Rebol-yyJSON CI
 on:
   push:
     branches:
-      - master
+      - main
     paths-ignore:
       - "**.md"
       - LICENSE*
@@ -15,7 +15,7 @@ on:
       - .editorconfig
   pull_request:
     branches:
-      - master
+      - main
     paths-ignore:
       - "**.md"
       - LICENSE*
