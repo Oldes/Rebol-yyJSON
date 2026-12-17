@@ -89,15 +89,15 @@ arch-arm64: [
 
 eggs: [
 	"Rebol/yyjson extension x86" [
-		name:    %yyjson-x86
+		name:    %yyjson-x86.rebx
 		:arch-x86
 	]
 	"Rebol/yyjson extension x64" [
-		name:    %yyjson-x64
+		name:    %yyjson-x64.rebx
 		:arch-x64
 	]
 	"Rebol/yyjson extension arm64" [
-		name:    %yyjson-arm64
+		name:    %yyjson-arm64.rebx
 		:arch-arm64
 	]
 ]
